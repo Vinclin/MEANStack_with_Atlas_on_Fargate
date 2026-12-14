@@ -11,7 +11,7 @@ const employeeWriteLimiter = rateLimit({
     max: 100,
 });
 
-employeeRouter.get("/", async (_req, res) => {
+employeeRouter.get("/", employeeWriteLimiter, async (_req, res) => {
     try {
         const employees = await collections.employees.find({}).toArray();
         res.status(200).send(employees);
