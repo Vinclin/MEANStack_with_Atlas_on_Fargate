@@ -1,13 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, Subject, tap } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { Employee } from './employee';
 
 @Injectable({
   providedIn: 'root'
 })
 export class EmployeeService {
-  private url = 'http://<DNS Name>:5200';
+  private url = 'https://<DNS Name>:5200';
   private employees$: Subject<Employee[]> = new Subject();
 
   constructor(private httpClient: HttpClient) { }
@@ -28,15 +28,15 @@ export class EmployeeService {
     return this.httpClient.get<Employee>(`${this.url}/employees/${id}`);
   }
 
-  createEmployee(employee: Employee): Observable<string> {
-    return this.httpClient.post(`${this.url}/employees`, employee, { responseType: 'text' });
+  createEmployee(employee: Employee): Observable<{ message: string; id?: string }> {
+    return this.httpClient.post<{ message: string; id?: string }>(`${this.url}/employees`, employee);
   }
 
-  updateEmployee(id: string, employee: Employee): Observable<string> {
-    return this.httpClient.put(`${this.url}/employees/${id}`, employee, { responseType: 'text' });
+  updateEmployee(id: string, employee: Employee): Observable<{ message: string; id?: string }> {
+    return this.httpClient.put<{ message: string; id?: string }>(`${this.url}/employees/${id}`, employee);
   }
 
-  deleteEmployee(id: string): Observable<string> {
-    return this.httpClient.delete(`${this.url}/employees/${id}`, { responseType: 'text' });
+  deleteEmployee(id: string): Observable<{ message: string; id?: string }> {
+    return this.httpClient.delete<{ message: string; id?: string }>(`${this.url}/employees/${id}`);
   }
 }

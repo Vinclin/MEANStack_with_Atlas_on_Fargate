@@ -56,55 +56,75 @@ const employeeWriteLimiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000,
     max: 100,
 });
+function getEmployeeCollection() {
+    if (!database_1.collections.employees) {
+        throw new Error("Database is not initialized.");
+    }
+    return database_1.collections.employees;
+}
+function getEmployeeId(id) {
+    return Array.isArray(id) ? id[0] : id;
+}
 exports.employeeRouter.get("/", employeeWriteLimiter, (_req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const employees = yield database_1.collections.employees.find({}).toArray();
-        res.status(200).send(employees);
+        const employees = yield getEmployeeCollection().find({}).toArray();
+        res.status(200).json(employees);
     }
     catch (error) {
-        res.status(500).send(error.message);
+        console.error(error);
+        res.status(500).json({ message: "Failed to retrieve employees." });
     }
 }));
-exports.employeeRouter.get("/:id", (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b;
+exports.employeeRouter.get("/:id", employeeWriteLimiter, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const id = (_a = req === null || req === void 0 ? void 0 : req.params) === null || _a === void 0 ? void 0 : _a.id;
+        const id = getEmployeeId(req.params.id);
+        if (!id) {
+            res.status(400).json({ message: "Invalid employee ID." });
+            return;
+        }
         const query = { _id: new mongodb.ObjectId(id) };
-        const employee = yield database_1.collections.employees.findOne(query);
+        const employee = yield getEmployeeCollection().findOne(query);
         if (employee) {
-            res.status(200).send(employee);
+            res.status(200).json(employee);
         }
         else {
-            res.status(404).send(`Failed to find an employee: ID ${id}`);
-        }
-    }
-    catch (error) {
-        res.status(404).send(`Failed to find an employee: ID ${(_b = req === null || req === void 0 ? void 0 : req.params) === null || _b === void 0 ? void 0 : _b.id}`);
-    }
-}));
-exports.employeeRouter.post("/", (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    try {
-        const employee = req.body;
-        const result = yield database_1.collections.employees.insertOne(employee);
-        if (result.acknowledged) {
-            res.status(201).send(`Created a new employee: ID ${result.insertedId}.`);
-        }
-        else {
-            res.status(500).send("Failed to create a new employee.");
+            res.status(404).json({ message: "Failed to find employee." });
         }
     }
     catch (error) {
         console.error(error);
-        res.status(400).send(error.message);
+        res.status(404).json({ message: "Failed to find employee." });
     }
 }));
-exports.employeeRouter.put("/:id", (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
+exports.employeeRouter.post("/", employeeWriteLimiter, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const id = (_a = req === null || req === void 0 ? void 0 : req.params) === null || _a === void 0 ? void 0 : _a.id;
+        const employee = req.body;
+        const result = yield getEmployeeCollection().insertOne(employee);
+        if (result.acknowledged) {
+            res.status(201).json({
+                message: "Created a new employee.",
+                id: result.insertedId.toString(),
+            });
+        }
+        else {
+            res.status(500).json({ message: "Failed to create a new employee." });
+        }
+    }
+    catch (error) {
+        console.error(error);
+        res.status(400).json({ message: "Failed to create employee." });
+    }
+}));
+exports.employeeRouter.put("/:id", employeeWriteLimiter, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const id = getEmployeeId(req.params.id);
+        if (!id) {
+            res.status(400).json({ message: "Invalid employee ID." });
+            return;
+        }
         const body = req.body;
         if (!body || typeof body !== "object" || Array.isArray(body)) {
-            res.status(400).send("Invalid employee payload.");
+            res.status(400).json({ message: "Invalid employee payload." });
             return;
         }
         const allowedFields = ["name", "position", "level"];
@@ -115,41 +135,44 @@ exports.employeeRouter.put("/:id", (req, res) => __awaiter(void 0, void 0, void 
             }
         }
         const query = { _id: new mongodb.ObjectId(id) };
-        const result = yield database_1.collections.employees.updateOne(query, { $set: employeeUpdate });
+        const result = yield getEmployeeCollection().updateOne(query, { $set: employeeUpdate });
         if (result && result.matchedCount) {
-            res.status(200).send(`Updated an employee: ID ${id}.`);
+            res.status(200).json({ message: "Updated employee.", id });
         }
         else if (!result.matchedCount) {
-            res.status(404).send(`Failed to find an employee: ID ${id}`);
+            res.status(404).json({ message: "Failed to find employee." });
         }
         else {
-            res.status(304).send(`Failed to update an employee: ID ${id}`);
+            res.status(304).json({ message: "Failed to update employee." });
         }
     }
     catch (error) {
-        console.error(error.message);
-        res.status(400).send(error.message);
+        console.error(error);
+        res.status(400).json({ message: "Failed to update employee." });
     }
 }));
 exports.employeeRouter.delete("/:id", employeeWriteLimiter, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
     try {
-        const id = (_a = req === null || req === void 0 ? void 0 : req.params) === null || _a === void 0 ? void 0 : _a.id;
+        const id = getEmployeeId(req.params.id);
+        if (!id) {
+            res.status(400).json({ message: "Invalid employee ID." });
+            return;
+        }
         const query = { _id: new mongodb.ObjectId(id) };
-        const result = yield database_1.collections.employees.deleteOne(query);
+        const result = yield getEmployeeCollection().deleteOne(query);
         if (result && result.deletedCount) {
-            res.status(202).send(`Removed an employee: ID ${id}`);
+            res.status(202).json({ message: "Removed employee.", id });
         }
         else if (!result) {
-            res.status(400).send(`Failed to remove an employee: ID ${id}`);
+            res.status(400).json({ message: "Failed to remove employee." });
         }
         else if (!result.deletedCount) {
-            res.status(404).send(`Failed to find an employee: ID ${id}`);
+            res.status(404).json({ message: "Failed to find employee." });
         }
     }
     catch (error) {
-        console.error(error.message);
-        res.status(400).send(error.message);
+        console.error(error);
+        res.status(400).json({ message: "Failed to remove employee." });
     }
 }));
 //# sourceMappingURL=employee.routes.js.map
