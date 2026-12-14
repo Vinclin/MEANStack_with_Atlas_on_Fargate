@@ -11,13 +11,11 @@ const employee_routes_1 = require("./employee.routes");
 const client_secrets_manager_1 = require("@aws-sdk/client-secrets-manager");
 const secret_name = "workshop/atlas_secret";
 const client = new client_secrets_manager_1.SecretsManagerClient({});
-let response;
 client.send(new client_secrets_manager_1.GetSecretValueCommand({
     SecretId: secret_name,
     VersionStage: "AWSCURRENT", // VersionStage defaults to AWSCURRENT if unspecified
 })).then((data) => {
-    let response = data;
-    const secret = response ? response.SecretString : null;
+    const secret = data ? data.SecretString : null;
     const ATLAS_URI = secret;
     (0, database_1.connectToDatabase)(ATLAS_URI)
         .then(() => {

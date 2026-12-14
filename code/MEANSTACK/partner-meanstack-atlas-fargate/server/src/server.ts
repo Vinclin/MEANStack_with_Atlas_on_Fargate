@@ -7,8 +7,7 @@ import { employeeRouter } from "./employee.routes";
 
 import {
     SecretsManagerClient,
-    GetSecretValueCommand,
-    GetSecretValueCommandOutput
+    GetSecretValueCommand
   } from "@aws-sdk/client-secrets-manager";
   
   const secret_name = "workshop/atlas_secret";
@@ -16,16 +15,13 @@ import {
   const client = new SecretsManagerClient({
   });
   
-  let response :string;
-  
   client.send(
       new GetSecretValueCommand({
         SecretId: secret_name,
         VersionStage: "AWSCURRENT", // VersionStage defaults to AWSCURRENT if unspecified
       })
   ).then((data:any) => {
-      let response = data;  
-      const secret = response ? response.SecretString : null;
+      const secret = data ? data.SecretString : null;
       const ATLAS_URI = secret;
       
       connectToDatabase(ATLAS_URI)
